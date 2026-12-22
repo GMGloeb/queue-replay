@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.70}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{Conserving Trade Volume in Counterfactual Queue Replay}
+\author{Garrett M. Gloeb\\\small University of Nebraska Medical Center}
+\date{December 2026}
+\emergencystretch=2em
+\begin{document}
+\maketitle
+\begin{abstract}
+How many orders can a single trade fill? A simulator that evaluates each order independently can spend the same print several times. A shared volume budget fixes that error. A second accounting rule prevents displayed queue depth from being charged twice.
+\end{abstract}
+\section{A five-contract counterexample}
+Two bids for two contracts each join a price with two displayed contracts ahead. A sell print of size five hits the level. With no cancellations, the first two units belong to the external queue. Only three remain for our orders. The first bid fills completely and the second receives one contract. Independent order simulations allocate four. Subtracting external depth again at each order makes the opposite error and allocates only two.
+
+\section{A shared queue}
+Index orders by arrival priority. Let $a_i$ denote external volume ahead of order $i$, excluding our earlier orders. At one price assume $0\le a_1\le\cdots\le a_n$. For a print $V$, initialize $r=V$ and $d=0$. At order $i$, consume external volume $e_i=\min(r,(a_i-d)^+)$, then allocate $f_i=\min(q_i,r-e_i)$. Update $r\gets r-e_i-f_i$ and $d\gets d+e_i$.
+
+\begin{proposition}
+At every prefix $k$, $r+d+\sum_{i=1}^k f_i=V$ and all three terms are nonnegative.
+\end{proposition}
+\begin{proof}
+The identity holds at initialization. Each transition reduces the remainder by precisely the two increments. Both increments are bounded by the volume available when they are applied.
+\end{proof}
+
+\section{What a print can identify}
+For known total external depth $D$ ahead of a contiguous block of size $Q$, the fill is $\min(Q,(V-D)^+)$. An interval $D\in[L,U]$ therefore yields sharp endpoints by substituting $U$ and $L$, respectively. These endpoints depend on unchanged aggressor demand. Displayed size alone cannot establish that demand would persist if the simulated quotes were visible.
+
+The experiment enumerates small queues and compares the recurrence against an explicit queue of individually labelled units. The reference can be slow because it serves only as an independent check. Separate counterfactuals each receive a fresh budget. Their fills cannot be added together.
+\section{Reproduction}
+The accompanying \texttt{check.py} runs with the Python standard library. All examples use constructed inputs. The results describe model behavior and establish no claim about returns on a trading venue.
+\end{document}
